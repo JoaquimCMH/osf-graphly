@@ -1,0 +1,49 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: opendata-mysql
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: opendata
+      MYSQL_USER: opendata
+      MYSQL_PASSWORD: opendata123
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "opendata", "-popendata123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  cubejs:
+    image: cubejs/cube:latest
+    container_name: opendata-cubejs
+    ports:
+      - "4000:4000"
+      - "3000:3000"
+    environment:
+      CUBEJS_DB_TYPE: mysql
+      CUBEJS_DB_HOST: mysql
+      CUBEJS_DB_PORT: 3306
+      CUBEJS_DB_NAME: opendata
+      CUBEJS_DB_USER: opendata
+      CUBEJS_DB_PASS: opendata123
+      CUBEJS_API_SECRET: opendata-api-secret-change-in-production
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_EXTERNAL_DEFAULT: "true"
+      CUBEJS_SCHEDULED_REFRESH_DEFAULT: "true"
+      CUBEJS_SCHEMA_PATH: schema
+    volumes:
+      - ./cubejs:/cube/conf
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
